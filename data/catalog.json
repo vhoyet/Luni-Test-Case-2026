@@ -1,9 +1,3 @@
-
----
-
-## 3. `data/catalog.json`
-
-```json
 {
     "series": [
         {
