@@ -1,69 +1,73 @@
-# 🎬 Backend Technical Test — MiniSeries
+# MiniSeries Backend Test
 
-## Context
+NestJS backend implementation for the MiniSeries technical test.
 
-**MiniSeries** is a short drama platform (episodes of 1 to 3 minutes).
-Users have a **coins** wallet to unlock premium episodes.
-You are tasked with developing the backend service that manages **episode access**
-according to the business rules described below.
+## Stack
 
-> **Estimated duration**: 1h30 – 2h00
->
-> **Stack**: TypeScript, Node.js, HTTP framework of your choice (Express, Fastify, Koa, Hono…)
->
-> **Storage**: in-memory (no database required)
->
-> **Deliverable**: a Git repository with a readable commit history
+- TypeScript
+- NestJS
+- In-memory storage loaded from `data/catalog.json` and `data/users.json`
 
----
+## Run
 
-## Data
+```bash
+npm install
+npm run start:dev
+```
 
-The files `data/catalog.json` and `data/users.json` are provided.
-They constitute your initial data source to be loaded into memory at startup.
+The API starts on `http://localhost:3000`.
 
----
+## Architecture
 
-## Business Rules
+The code lives under `src/` and follows the entity-oriented structure you asked for:
 
-### Episode Access
+- `src/users`
+  - `users.controller.ts`
+  - `users.service.ts`
+  - `users.store.ts`
+  - `dto/*`
+- `src/series`
+  - `series.controller.ts`
+  - `series.service.ts`
+  - `series.store.ts`
+- `src/domain`
+  - shared entity and business types
+- `src/pricing`
+  - pricing module and happy-hour logic
+- `src/common`
+  - reusable cross-cutting helpers like API errors
 
-- **`free` episodes**: accessible to everyone, without any condition.
-- **`premium` episodes**: require unlocking via coins.
-- **Sequential order**: a premium episode can only be unlocked if **all previous
-  episodes** in the same series have been:
-  - either **watched at ≥ 80%** (present in `watchHistory` with `completedPercent >= 80`)
-  - or **already unlocked** (present in `unlockedEpisodes`)
+### Design choices
 
-### Pricing
+- The JSON files are treated as startup seed data.
+- Data is loaded into memory on module initialization.
+- Mutations only affect the in-memory state for the current process.
+- Pricing logic is centralized in `PricingService`.
+- Business errors return structured codes matching the exercise.
 
-| Mode            | Cost                                                                      |
-| --------------- | ------------------------------------------------------------------------- |
-| **Single**      | **10 coins** per episode                                                  |
-| **Batch**       | All remaining premium episodes in a series: **7 coins/episode**           |
+## Business rules covered
 
-> Batch cost = number of remaining premium episodes × 7.
+- Free episodes are always accessible.
+- Premium episodes require coins.
+- Single unlock respects sequential prerequisites.
+- Batch unlock unlocks all remaining premium episodes in a series.
+- Happy Hour applies only to single unlock pricing between `18:00` and `20:00` UTC.
+- Feed responses expose the current unlock cost and `happyHour`.
+- Unlock responses also expose `happyHour` so the frontend can react to the promotion state.
 
-### "Happy Hour" Promotion
+## Endpoints
 
-- Between **18:00 and 20:00 UTC** (inclusive–exclusive), the **single** cost drops to **8 coins**.
-- The **batch** cost remains at **7 coins/episode**.
-- The time is determined by the moment of the request.
+### `GET /users/:userId/series/:seriesId/feed`
 
----
+Returns the ordered series feed for a user.
 
-## Endpoints to Implement
-
-### A. `GET /users/:userId/series/:seriesId/feed`
-
-Returns the ordered list of episodes in a series for a given user.
-
-**Expected response** (example structure):
+Example response:
 
 ```json
 {
   "seriesId": "series-1",
   "seriesTitle": "Le Piège",
+  "happyHour": false,
   "episodes": [
     {
       "episodeId": "ep-101",
@@ -73,108 +77,75 @@ Returns the ordered list of episodes in a series for a given user.
       "status": "free",
       "completedPercent": 100,
       "unlockCost": null
-    },
-    {
-      "episodeId": "ep-103",
-      "number": 3,
-      "title": "Le doute",
-      "durationSec": 140,
-      "status": "unlocked",
-      "completedPercent": 45,
-      "unlockCost": null
-    },
-    {
-      "episodeId": "ep-104",
-      "number": 4,
-      "title": "La chute",
-      "durationSec": 110,
-      "status": "locked",
-      "completedPercent": 0,
-      "unlockCost": 10
     }
   ],
   "batchUnlockCost": 14
 }
 ```
 
-> `batchUnlockCost` = number of unlocked premium episodes × 7.
-> `unlockCost` takes Happy Hour into account if applicable.
+### `POST /users/:userId/unlock`
 
----
-
-### B. `POST /users/:userId/unlock`
-
-**Single** episode unlock.
-
-**Body**:
+Body:
 
 ```json
-{ "episodeId": "ep-104" }
+{
+  "episodeId": "ep-104"
+}
 ```
 
-**Success response**:
+Example response:
 
 ```json
 {
   "unlockedEpisode": "ep-104",
   "cost": 10,
-  "newBalance": 40
+  "newBalance": 40,
+  "happyHour": false
 }
 ```
 
-**Possible errors**:
+Possible error codes:
 
-| Code                    | Description                                                      |
-| ----------------------- | ---------------------------------------------------------------- |
-| `EPISODE_NOT_FOUND`     | The episode does not exist                                       |
-| `ALREADY_UNLOCKED`      | The episode is already unlocked or free                          |
-| `INSUFFICIENT_BALANCE`  | Insufficient coin balance                                        |
-| `PREREQUISITE_NOT_MET`  | Previous episodes have not been completed/unlocked               |
-| `USER_NOT_FOUND`        | The user does not exist                                          |
+- `EPISODE_NOT_FOUND`
+- `ALREADY_UNLOCKED`
+- `INSUFFICIENT_BALANCE`
+- `PREREQUISITE_NOT_MET`
+- `USER_NOT_FOUND`
 
----
+### `POST /users/:userId/unlock-batch`
 
-### C. `POST /users/:userId/unlock-batch`
-
-**Batch** unlock of all remaining premium episodes in a series.
-
-**Body**:
+Body:
 
 ```json
-{ "seriesId": "series-1" }
+{
+  "seriesId": "series-1"
+}
 ```
 
-**Success response**:
+Example response:
 
 ```json
 {
   "unlockedEpisodes": ["ep-104", "ep-105"],
   "costPerEpisode": 7,
   "totalCost": 14,
-  "newBalance": 36
+  "newBalance": 36,
+  "happyHour": false
 }
 ```
 
-**Possible errors**:
+Possible error codes:
 
-| Code                      | Description                                                  |
-| ------------------------- | ------------------------------------------------------------ |
-| `SERIES_NOT_FOUND`        | The series does not exist                                    |
-| `NO_EPISODES_TO_UNLOCK`   | All premium episodes are already unlocked                    |
-| `INSUFFICIENT_BALANCE`    | Insufficient coin balance                                    |
-| `USER_NOT_FOUND`          | The user does not exist                                      |
+- `SERIES_NOT_FOUND`
+- `NO_EPISODES_TO_UNLOCK`
+- `INSUFFICIENT_BALANCE`
+- `USER_NOT_FOUND`
 
----
+### `GET /users/:userId/next`
 
-### D. `GET /users/:userId/next`
+Returns the next not-yet-completed episode for each series with user activity.
 
-For each series in which the user has activity (at least one episode
-watched or unlocked), returns the **next episode to watch**.
-
-The next episode is the first episode (in order) that has **not been
-completed at ≥ 80%**.
-
-**Expected response**:
+Example response:
 
 ```json
 {
@@ -194,47 +165,13 @@ completed at ≥ 80%**.
 }
 ```
 
-> If a series is fully completed (all episodes ≥ 80%), it does not appear
-> in the list (or with a `completed: true` flag, at your discretion).
+## Scripts
 
----
+- `npm run start:dev`: run the Nest app in watch mode
+- `npm run build`: compile TypeScript to `dist/`
+- `npm run test`: reserved for the unit test phase
 
-## Unit Tests
+## Status
 
-Write a minimum of **3 tests** covering the business logic (framework of your choice):
-
-You are free to add more if time allows.
-
----
-
-## What Matters to Us
-
-- The **clarity and maintainability** of your code matter more than
-  the number of completed features.
-- Your way of **structuring the project** and **separating
-  responsibilities** will be closely examined.
-- We prefer **well-thought-out and well-tested** code over code
-  that "works" without rigor.
-- The follow-up interview will focus on your **design choices**: be ready to explain and defend them.
-
----
-
-## What Is NOT Expected
-
-- ❌ Authentication / authorization
-- ❌ Real database
-- ❌ Docker / CI-CD
-- ❌ OpenAPI documentation
-- ❌ Frontend interface
-
----
-
-## Notes
-
-- Explain the choices you make, including library and technology choices.
-- Prioritize **quality** over quantity: one well-designed endpoint is worth more than
-  four rushed ones.
-- A 30 to 45-minute interview will follow to discuss your architecture choices
-  and possible evolutions.
-
-Good luck! 🚀
+This pass includes the API implementation and project structure.
+The unit tests will be added in the next step.
