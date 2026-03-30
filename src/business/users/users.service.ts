@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { User } from '../domain/entities';
-import { ApiError } from '../common/errors/api.error';
 import { PricingService } from '../pricing/pricing.service';
+import { User } from '../../support/entities/entities';
+import { ApiError } from '../../support/errors/api.error';
 import { SeriesService } from '../series/series.service';
 import { UsersStore } from './users.store';
 

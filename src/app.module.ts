@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
-import { PricingModule } from './pricing/pricing.module';
-import { SeriesModule } from './series/series.module';
-import { UsersModule } from './users/users.module';
+import { PricingModule } from './business/pricing/pricing.module';
+import { SeriesModule } from './business/series/series.module';
+import { UsersModule } from './business/users/users.module';
+import { DataAccessModule } from './support/data-access/data-access.module';
 
 @Module({
-  imports: [PricingModule, SeriesModule, UsersModule],
+  imports: [DataAccessModule, PricingModule, SeriesModule, UsersModule],
 })
 export class AppModule {}

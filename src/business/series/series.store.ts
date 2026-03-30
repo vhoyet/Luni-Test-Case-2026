@@ -1,17 +1,15 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { CatalogData, Episode, Series } from '../domain/entities';
+import { JsonDataService } from '../../support/data-access/json-data.service';
+import { Episode, Series } from '../../support/entities/entities';
 
 @Injectable()
 export class SeriesStore implements OnModuleInit {
   private series: Series[] = [];
 
+  constructor(private readonly jsonDataService: JsonDataService) {}
+
   onModuleInit(): void {
-    const filePath = join(process.cwd(), 'data', 'catalog.json');
-    const fileContents = readFileSync(filePath, 'utf-8');
-    const parsedData = JSON.parse(fileContents) as CatalogData;
-    this.series = parsedData.series;
+    this.series = this.jsonDataService.loadCatalog().series;
   }
 
   findSeriesById(seriesId: string): Series | undefined {

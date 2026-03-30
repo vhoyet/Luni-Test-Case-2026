@@ -1,17 +1,15 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { User, UsersData } from '../domain/entities';
+import { JsonDataService } from '../../support/data-access/json-data.service';
+import { User } from '../../support/entities/entities';
 
 @Injectable()
 export class UsersStore implements OnModuleInit {
   private users: User[] = [];
 
+  constructor(private readonly jsonDataService: JsonDataService) {}
+
   onModuleInit(): void {
-    const filePath = join(process.cwd(), 'data', 'users.json');
-    const fileContents = readFileSync(filePath, 'utf-8');
-    const parsedData = JSON.parse(fileContents) as UsersData;
-    this.users = parsedData.users;
+    this.users = this.jsonDataService.loadUsers().users;
   }
 
   findById(userId: string): User | undefined {

@@ -1,7 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import { Episode, EpisodeStatus, Series, User } from '../domain/entities';
-import { ApiError } from '../common/errors/api.error';
 import { PricingService } from '../pricing/pricing.service';
+import { Episode, EpisodeStatus, Series, User } from '../../support/entities/entities';
+import { ApiError } from '../../support/errors/api.error';
 import { SeriesStore } from './series.store';
 
 export interface FeedEpisodeView {
