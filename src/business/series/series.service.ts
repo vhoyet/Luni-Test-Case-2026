@@ -18,7 +18,6 @@ export interface FeedEpisodeView {
 export interface SeriesFeedView {
   seriesId: string;
   seriesTitle: string;
-  happyHour: boolean;
   episodes: FeedEpisodeView[];
   batchUnlockCost: number;
 }
@@ -54,7 +53,6 @@ export class SeriesService {
 
   getFeedForUser(user: User, seriesId: string, requestDate: Date = new Date()): SeriesFeedView {
     const series = this.getSeries(seriesId);
-    const happyHour = this.pricingService.isHappyHour(requestDate);
     const singleUnlockCost = this.pricingService.getSingleUnlockCost(requestDate);
 
     const episodes = series.episodes.map((episode) => {
@@ -77,7 +75,6 @@ export class SeriesService {
     return {
       seriesId: series.id,
       seriesTitle: series.title,
-      happyHour,
       episodes,
       batchUnlockCost: this.pricingService.getBatchUnlockCost(remainingPremiumEpisodes.length),
     };

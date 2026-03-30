@@ -10,7 +10,6 @@ export interface UnlockEpisodeResponse {
   unlockedEpisode: string;
   cost: number;
   newBalance: number;
-  happyHour: boolean;
 }
 
 export interface UnlockBatchResponse {
@@ -18,7 +17,6 @@ export interface UnlockBatchResponse {
   costPerEpisode: number;
   totalCost: number;
   newBalance: number;
-  happyHour: boolean;
 }
 
 export interface NextEpisodeItem {
@@ -73,7 +71,6 @@ export class UsersService {
     }
 
     const cost = this.pricingService.getSingleUnlockCost(requestDate);
-    const happyHour = this.pricingService.isHappyHour(requestDate);
     this.ensureBalance(user, cost);
 
     user.coinBalance -= cost;
@@ -84,7 +81,6 @@ export class UsersService {
       unlockedEpisode: episode.id,
       cost,
       newBalance: user.coinBalance,
-      happyHour,
     };
   }
 
@@ -102,12 +98,10 @@ export class UsersService {
     const totalCost = this.pricingService.getBatchUnlockCost(remainingPremiumEpisodes.length);
     this.ensureBalance(user, totalCost);
 
-    const unlockedEpisodes = [...user.unlockedEpisodes];
-    for (const episode of remainingPremiumEpisodes) {
-      if (!unlockedEpisodes.includes(episode.id)) {
-        unlockedEpisodes.push(episode.id);
-      }
-    }
+    const unlockedEpisodes = [
+      ...user.unlockedEpisodes,
+      ...remainingPremiumEpisodes.map((episode) => episode.id),
+    ];
 
     user.coinBalance -= totalCost;
     user.unlockedEpisodes = unlockedEpisodes;
@@ -118,7 +112,6 @@ export class UsersService {
       costPerEpisode: this.pricingService.getBatchUnlockCostPerEpisode(),
       totalCost,
       newBalance: user.coinBalance,
-      happyHour: false,
     };
   }
 

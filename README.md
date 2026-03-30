@@ -55,8 +55,7 @@ The code lives under `src/` and is split between business modules and support mo
 - Single unlock respects sequential prerequisites.
 - Batch unlock unlocks all remaining premium episodes in a series.
 - Happy Hour applies only to single unlock pricing between `18:00` and `20:00` UTC.
-- Feed responses expose the current unlock cost and `happyHour`.
-- Unlock responses also expose `happyHour` so the frontend can react to the promotion state.
+- Feed responses expose the current unlock cost.
 
 ## Endpoints
 
@@ -70,7 +69,6 @@ Example response:
 {
   "seriesId": "series-1",
   "seriesTitle": "Le Piège",
-  "happyHour": false,
   "episodes": [
     {
       "episodeId": "ep-101",
@@ -102,8 +100,7 @@ Example response:
 {
   "unlockedEpisode": "ep-104",
   "cost": 10,
-  "newBalance": 40,
-  "happyHour": false
+  "newBalance": 40
 }
 ```
 
@@ -132,8 +129,7 @@ Example response:
   "unlockedEpisodes": ["ep-104", "ep-105"],
   "costPerEpisode": 7,
   "totalCost": 14,
-  "newBalance": 36,
-  "happyHour": false
+  "newBalance": 36
 }
 ```
 
