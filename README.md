@@ -41,12 +41,14 @@ The code lives under `src/` and is split between business modules and support mo
 
 ### Design choices
 
-- The JSON files are treated as startup seed data.
-- File loading is centralized in a dedicated data-access service.
-- Data is loaded into memory on module initialization.
-- Mutations only affect the in-memory state for the current process.
-- Pricing logic is centralized in `PricingService`.
-- Business errors return structured codes matching the exercise.
+- I chose NestJS for its clear module/controller/service structure, built-in dependency injection, and because it matches my most recent backend experience, which let me stay focused on code quality and maintainability.
+- The JSON files are treated as startup seed data, and runtime mutations stay in memory only to match the exercise constraints.
+- File loading is centralized in a dedicated data-access service so stores manage runtime state rather than filesystem concerns.
+- The `controller / service / store` split keeps HTTP handling, business rules, and in-memory state access separated and easier to test.
+- The `business` versus `support` folder split makes the boundary explicit between domain behavior and technical infrastructure.
+- Pricing logic is centralized in `PricingService` because it is a reusable business rule shared by multiple flows.
+- Business errors are typed and centralized so the API contract stays consistent and easier to validate.
+- Most test coverage is unit-focused on business logic, with a few HTTP integration tests to validate Nest routing, request validation, and response serialization.
 
 ## Business rules covered
 
