@@ -1,7 +1,8 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PricingService } from '../pricing/pricing.service';
 import { User } from '../../support/entities/entities';
-import { ApiError } from '../../support/errors/api.error';
+import { createApiError } from '../../support/errors/api.error';
+import { API_ERROR_CODES } from '../../support/errors/error-codes';
 import { SeriesService } from '../series/series.service';
 import { UsersStore } from './users.store';
 
@@ -44,33 +45,31 @@ export class UsersService {
     private readonly pricingService: PricingService,
   ) {}
 
-  getUserOrFail(userId: string): User {
+  getUser(userId: string): User {
     const user = this.usersStore.findById(userId);
     if (!user) {
-      throw new ApiError('USER_NOT_FOUND', `User ${userId} was not found.`, HttpStatus.NOT_FOUND);
+      throw createApiError(API_ERROR_CODES.USER_NOT_FOUND, {
+        context: { userId },
+      });
     }
 
     return user;
   }
 
   unlockEpisode(userId: string, episodeId: string, requestDate: Date = new Date()): UnlockEpisodeResponse {
-    const user = this.getUserOrFail(userId);
-    const { series, episode } = this.seriesService.getEpisodeOrFail(episodeId);
+    const user = this.getUser(userId);
+    const { series, episode } = this.seriesService.getEpisode(episodeId);
 
     if (episode.tier === 'free' || user.unlockedEpisodes.includes(episode.id)) {
-      throw new ApiError(
-        'ALREADY_UNLOCKED',
-        `Episode ${episode.id} is already accessible for this user.`,
-        HttpStatus.BAD_REQUEST,
-      );
+      throw createApiError(API_ERROR_CODES.ALREADY_UNLOCKED, {
+        context: { userId, seriesId: series.id, episodeId: episode.id },
+      });
     }
 
     if (!this.seriesService.canUnlockEpisode(user, series, episode)) {
-      throw new ApiError(
-        'PREREQUISITE_NOT_MET',
-        `Episode ${episode.id} cannot be unlocked before previous episodes are completed or unlocked.`,
-        HttpStatus.BAD_REQUEST,
-      );
+      throw createApiError(API_ERROR_CODES.PREREQUISITE_NOT_MET, {
+        context: { userId, seriesId: series.id, episodeId: episode.id },
+      });
     }
 
     const cost = this.pricingService.getSingleUnlockCost(requestDate);
@@ -90,16 +89,14 @@ export class UsersService {
   }
 
   unlockBatch(userId: string, seriesId: string): UnlockBatchResponse {
-    const user = this.getUserOrFail(userId);
-    const series = this.seriesService.getSeriesOrFail(seriesId);
+    const user = this.getUser(userId);
+    const series = this.seriesService.getSeries(seriesId);
     const remainingPremiumEpisodes = this.seriesService.getRemainingPremiumEpisodes(user, series);
 
     if (remainingPremiumEpisodes.length === 0) {
-      throw new ApiError(
-        'NO_EPISODES_TO_UNLOCK',
-        `Series ${series.id} has no remaining premium episodes to unlock.`,
-        HttpStatus.BAD_REQUEST,
-      );
+      throw createApiError(API_ERROR_CODES.NO_EPISODES_TO_UNLOCK, {
+        context: { userId, seriesId },
+      });
     }
 
     const totalCost = this.pricingService.getBatchUnlockCost(remainingPremiumEpisodes.length);
@@ -126,7 +123,7 @@ export class UsersService {
   }
 
   getNextEpisodes(userId: string): NextEpisodesResponse {
-    const user = this.getUserOrFail(userId);
+    const user = this.getUser(userId);
     const activeSeries = this.collectActiveSeries(user);
 
     const nextEpisodes = activeSeries
@@ -158,11 +155,9 @@ export class UsersService {
 
   private ensureBalance(user: User, cost: number): void {
     if (user.coinBalance < cost) {
-      throw new ApiError(
-        'INSUFFICIENT_BALANCE',
-        `User ${user.id} does not have enough coins.`,
-        HttpStatus.BAD_REQUEST,
-      );
+      throw createApiError(API_ERROR_CODES.INSUFFICIENT_BALANCE, {
+        context: { userId: user.id },
+      });
     }
   }
 

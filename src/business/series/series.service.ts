@@ -1,7 +1,8 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PricingService } from '../pricing/pricing.service';
 import { Episode, EpisodeStatus, Series, User } from '../../support/entities/entities';
-import { ApiError } from '../../support/errors/api.error';
+import { createApiError } from '../../support/errors/api.error';
+import { API_ERROR_CODES } from '../../support/errors/error-codes';
 import { SeriesStore } from './series.store';
 
 export interface FeedEpisodeView {
@@ -29,26 +30,30 @@ export class SeriesService {
     private readonly pricingService: PricingService,
   ) {}
 
-  getSeriesOrFail(seriesId: string): Series {
+  getSeries(seriesId: string): Series {
     const series = this.seriesStore.findSeriesById(seriesId);
     if (!series) {
-      throw new ApiError('SERIES_NOT_FOUND', `Series ${seriesId} was not found.`, HttpStatus.NOT_FOUND);
+      throw createApiError(API_ERROR_CODES.SERIES_NOT_FOUND, {
+        context: { seriesId },
+      });
     }
 
     return series;
   }
 
-  getEpisodeOrFail(episodeId: string): { series: Series; episode: Episode } {
+  getEpisode(episodeId: string): { series: Series; episode: Episode } {
     const match = this.seriesStore.findEpisodeById(episodeId);
     if (!match) {
-      throw new ApiError('EPISODE_NOT_FOUND', `Episode ${episodeId} was not found.`, HttpStatus.NOT_FOUND);
+      throw createApiError(API_ERROR_CODES.EPISODE_NOT_FOUND, {
+        context: { episodeId },
+      });
     }
 
     return match;
   }
 
   getFeedForUser(user: User, seriesId: string, requestDate: Date = new Date()): SeriesFeedView {
-    const series = this.getSeriesOrFail(seriesId);
+    const series = this.getSeries(seriesId);
     const happyHour = this.pricingService.isHappyHour(requestDate);
     const singleUnlockCost = this.pricingService.getSingleUnlockCost(requestDate);
 

@@ -15,7 +15,7 @@ export class SeriesController {
     @Param('userId') userId: string,
     @Param('seriesId') seriesId: string,
   ): SeriesFeedView {
-    const user = this.usersService.getUserOrFail(userId);
+    const user = this.usersService.getUser(userId);
     return this.seriesService.getFeedForUser(user, seriesId);
   }
 }
