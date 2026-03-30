@@ -168,9 +168,8 @@ Example response:
 
 - `npm run start:dev`: run the Nest app in watch mode
 - `npm run build`: compile TypeScript to `dist/`
-- `npm run test`: reserved for the unit test phase
+- `npm run test`: run the unit and integration test suite
 
 ## Status
 
-This pass includes the API implementation and project structure.
-The unit tests will be added in the next step.
+This pass includes the API implementation, project structure, unit tests, and HTTP integration tests.
